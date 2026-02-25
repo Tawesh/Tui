@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tui 示例</title>
+    <link rel="stylesheet" href="./message.css" />
+  </head>
+  <body>
+    <div style="display: flex; gap: 12px; padding: 24px; flex-wrap: wrap;">
+      <button id="btn-success" class="Tui-btn Tui-btn--success">成功</button>
+      <button id="btn-error" class="Tui-btn Tui-btn--error">错误</button>
+      <button id="btn-warning" class="Tui-btn Tui-btn--warning">警告</button>
+      <button id="btn-info" class="Tui-btn Tui-btn--info">信息</button>
+      <button id="btn-custom" class="Tui-btn Tui-btn--ghost">自定义</button>
+      <button id="btn-loading" class="Tui-btn">加载</button>
+      <button id="btn-dialog" class="Tui-btn Tui-btn--ghost">对话框</button>
+      <button id="btn-dialog-input" class="Tui-btn Tui-btn--ghost">输入对话框</button>
+    </div>
+
+    <script src="./message.js"></script>
+    <script>
+      Tui.init({ duration: 3000, position: "top-center" });
+
+      document.getElementById("btn-success").addEventListener("click", () => {
+        Tui.success("保存成功，数据已更新。");
+      });
+
+      document.getElementById("btn-error").addEventListener("click", () => {
+        Tui.error("提交失败，请稍后重试。");
+      });
+
+      document.getElementById("btn-warning").addEventListener("click", () => {
+        Tui.warning("当前网络不稳定，请注意保存。");
+      });
+
+      document.getElementById("btn-info").addEventListener("click", () => {
+        Tui.info("这是信息提示，可包含 <strong>加粗</strong> 文本。");
+      });
+
+      document.getElementById("btn-custom").addEventListener("click", () => {
+        Tui.info("自定义颜色与位置", {
+          position: "bottom-right",
+          duration: 5000,
+          backgroundColor: "#0f172a",
+          textColor: "#f8fafc"
+        });
+      });
+
+      document.getElementById("btn-loading").addEventListener("click", () => {
+        const loading = Tui.loading("加载中，请稍候…");
+        window.setTimeout(() => {
+          loading.close();
+        }, 2000);
+      });
+
+      document.getElementById("btn-dialog").addEventListener("click", () => {
+        Tui.dialog({
+          title: "提示",
+          content: "确定要提交当前内容吗？<br/><strong>提交后不可撤销</strong>",
+          confirmText: "确认提交",
+          cancelText: "再想想",
+          closeOnMask: false,
+          onConfirm: () => {
+            Tui.success("已提交");
+          },
+          onCancel: () => {
+            Tui.info("已取消");
+          }
+        });
+      });
+
+      document.getElementById("btn-dialog-input").addEventListener("click", () => {
+        Tui.dialog({
+          title: "请输入备注",
+          content: "请输入 2-20 位中文、字母、数字或下划线。",
+          confirmText: "提交",
+          cancelText: "取消",
+          input: {
+            placeholder: "2-20 位中文、字母、数字或下划线",
+            maxLength: 20,
+            pattern: "^[\\w\\u4e00-\\u9fa5]{2,20}$",
+            errorText: "仅支持 2-20 位中文、字母、数字或下划线"
+          },
+          onConfirm: (value) => {
+            if (value && value.trim()) {
+              Tui.success(`已提交：${value.trim()}`);
+              return;
+            }
+            Tui.success("已提交：无备注");
+          },
+          onCancel: () => {
+            Tui.info("已取消");
+          }
+        });
+      });
+    </script>
+  </body>
+</html>
