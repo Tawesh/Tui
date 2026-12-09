@@ -117,6 +117,56 @@
 - 按钮样式：为按钮添加 Tui-btn 以及对应变体类即可使用组件内置按钮风格。
 - 注意事项：content 参数支持 HTML 片段，请确保内容来源可信以避免 XSS 风险。
 
+## 样式与主题
+
+组件样式集中在 message.css，全部通过 CSS 变量控制，规则内不写死色值。
+
+### 视觉约定
+
+- 层次由 flat 色阶、2px 圆角（--tui-radius）与 0.16px 正字距（--tui-track）建立，不使用内层投影。
+- 语义色按 **accent / surface / ink** 三件套提供：accent 用于图标与顶部语义条，surface 是消息底色，ink 是文字色。三者必须成对使用，单独替换其一可能不满足对比度要求。
+- 每条提示底部有一条 2px 细线，长度与 duration 一致，用于把「这条提示还剩多久」可视化出来。duration 为 0 或加载态时不显示。
+
+### 深色主题
+
+在任意祖先元素上加 data-theme="dark" 即可，例如：
+
+```html
+<html lang="zh-CN" data-theme="dark">
+```
+
+组件**不会**自动跟随系统 prefers-color-scheme，避免在宿主页面为浅色时自作主张变深。需要跟随时由宿主自行监听并设置该属性。
+
+### 可覆盖的变量
+
+| 变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| --tui-radius | 2px | 圆角 |
+| --tui-message-width | 336px | 提示宽度，窄屏自动收缩到 calc(100vw - 32px) |
+| --tui-leading | 20px | 正文行高，同时是图标 / 关闭按钮的对齐基准。与 --tui-icon-size 均应保持偶数 |
+| --tui-icon-size | 16px | 图标与加载环尺寸 |
+| --tui-track | 0.16px | 全局字距 |
+| --tui-font | 系统字体栈 | 字体。想要更强字体签名可覆盖为 IBM Plex Sans / Inter 等 |
+| --tui-bg | #f4f4f4 | 组件内中性底（输入框、对话框页脚），不影响页面背景 |
+| --tui-card | #ffffff | 面板底 |
+| --tui-fg / --tui-fg-dim | #161616 / #525252 | 主 / 次要文字 |
+| --tui-line / --tui-line-strong | #e0e0e0 / #8d8d8d | 分隔线 / 描边 |
+| --tui-focus | #0f62fe | 键盘焦点环 |
+| --tui-btn-hover / --tui-btn-active | #353535 / #525252 | 主按钮交互态底色 |
+| --tui-{success,error,warning,info} | 见 message.css | 语义 accent |
+| --tui-{type}-surface / -ink | 见 message.css | 语义 surface / ink |
+
+### 向后兼容
+
+--Tui-message-bg 与 --Tui-message-text 仍然有效，会覆盖对应类型消息的 surface / ink。更推荐通过 backgroundColor / textColor 参数传入。
+
+## 无障碍
+
+- 错误提示使用 role="alert" + aria-live="assertive"，其余类型使用 role="status" + aria-live="polite"。
+- 关闭按钮带 aria-label="关闭"，图标标记 aria-hidden，不重复播报。
+- 所有可聚焦控件提供 :focus-visible 描边。
+- 尊重 prefers-reduced-motion：关闭位移与缩放动画，加载图标降速而非停止（其承载「正在加载」这一必要信息）。
+
 ## Dialog 参数说明
 
 | 参数 | 类型 | 默认值 | 说明 |

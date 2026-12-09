@@ -84,6 +84,8 @@ class Tui {
 
     const message = document.createElement("div");
     message.className = `Tui-message Tui-message--${this.type}`;
+    message.setAttribute("role", this.type === "error" ? "alert" : "status");
+    message.setAttribute("aria-live", this.type === "error" ? "assertive" : "polite");
 
     if (this.options.backgroundColor) {
       message.style.setProperty("--Tui-message-bg", this.options.backgroundColor);
@@ -93,23 +95,40 @@ class Tui {
       message.style.setProperty("--Tui-message-text", this.options.textColor);
     }
 
-    const icon = document.createElement("div");
-    icon.className = "Tui-message__icon";
-    icon.innerHTML = Tui.getIcon(this.type);
+    if (this.type === "loading") {
+      const spinner = document.createElement("span");
+      spinner.className = "Tui-message__spinner";
+      message.appendChild(spinner);
+    } else {
+      const icon = document.createElement("span");
+      icon.className = "Tui-message__icon";
+      icon.setAttribute("aria-hidden", "true");
+      icon.innerHTML = Tui.getIcon(this.type);
+      message.appendChild(icon);
+    }
 
     const content = document.createElement("div");
     content.className = "Tui-message__content";
     content.innerHTML = this.content;
+    message.appendChild(content);
 
     const close = document.createElement("button");
     close.className = "Tui-message__close";
     close.type = "button";
-    close.innerHTML = "&times;";
+    close.setAttribute("aria-label", "关闭");
+    close.innerHTML = Tui.getCloseIcon();
     close.addEventListener("click", () => this.close());
-
-    message.appendChild(icon);
-    message.appendChild(content);
     message.appendChild(close);
+
+    // 时长线：把 duration 真实画成一条倒计时，仅在会自动关闭时出现
+    const duration = Number(this.options.duration);
+    if (this.type !== "loading" && duration > 0) {
+      message.style.setProperty("--tui-duration", `${duration}ms`);
+      const timer = document.createElement("span");
+      timer.className = "Tui-message__timer";
+      timer.setAttribute("aria-hidden", "true");
+      message.appendChild(timer);
+    }
 
     container.appendChild(message);
 
@@ -154,32 +173,39 @@ class Tui {
     }
   }
 
+  // 关闭图标：细线叉。之前用 &times; 字符，字形在字体框里本身不居中（实测偏上
+  // 0.5px），改用 SVG 才能几何精确居中。stroke 范围 4~12 在 16 视框内正中心。
+  static getCloseIcon() {
+    return `
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"
+           stroke-linecap="round" aria-hidden="true">
+        <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" />
+      </svg>
+    `;
+  }
+
   static getIcon(type) {
+    // 实心几何图标：四种类型形状各不相同，靠轮廓而非颜色区分
     const icons = {
       success: `
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M20 6L9 17l-5-5" />
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          <path d="M6.53 11.6 3 8.07l1.06-1.06 2.47 2.47 5.4-5.4L13 5.14z" />
         </svg>
       `,
       error: `
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M18 6L6 18M6 6l12 12" />
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          <path d="M4.2 2.8 8 6.6l3.8-3.8 1.4 1.4L9.4 8l3.8 3.8-1.4 1.4L8 9.4l-3.8 3.8-1.4-1.4L6.6 8 2.8 4.2z" />
         </svg>
       `,
       warning: `
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M12 9v4M12 17h.01" />
-          <path d="M10.3 4.3L3.4 17.1a1.5 1.5 0 0 0 1.3 2.3h14.6a1.5 1.5 0 0 0 1.3-2.3L13.7 4.3a1.5 1.5 0 0 0-2.7 0z" />
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          <path d="M8 1.5 15 14H1zM7.25 6v3.5h1.5V6zm0 4.6v1.5h1.5v-1.5z" />
         </svg>
       `,
       info: `
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="9" />
-          <path d="M12 10v6M12 7h.01" />
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          <path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1m0 1.5A5.5 5.5 0 1 1 8 13.5 5.5 5.5 0 0 1 8 2.5M7.25 7v4.5h1.5V7zm0-2.4v1.5h1.5V4.6z" />
         </svg>
-      `,
-      loading: `
-        <span class="Tui-message__spinner"></span>
       `
     };
 

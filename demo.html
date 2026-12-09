@@ -3,19 +3,308 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Tui 示例</title>
+    <title>Tui · 提示与对话框组件</title>
     <link rel="stylesheet" href="./message.css" />
+    <style>
+      /* 演示页自身的样式 —— 不属于组件库，仅用来展示组件 */
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        padding: 36px 28px 88px;
+        background: #f4f4f4;
+        color: #161616;
+        font-family: var(--tui-font);
+        letter-spacing: var(--tui-track);
+        -webkit-font-smoothing: antialiased;
+        transition: background 0.2s ease, color 0.2s ease;
+      }
+
+      [data-theme="dark"] body {
+        background: #161616;
+        color: #f4f4f4;
+      }
+
+      .sheet { max-width: 880px; margin: 0 auto; }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid #e0e0e0;
+        margin-bottom: 28px;
+      }
+
+      [data-theme="dark"] .topbar { border-bottom-color: #393939; }
+
+      .topbar__kicker {
+        font-size: 11px;
+        letter-spacing: 0.32px;
+        text-transform: uppercase;
+        color: #525252;
+      }
+
+      [data-theme="dark"] .topbar__kicker { color: #a8a8a8; }
+
+      .toggle {
+        padding: 6px 12px;
+        border: 1px solid #8d8d8d;
+        border-radius: var(--tui-radius);
+        background: transparent;
+        color: inherit;
+        font-family: inherit;
+        font-size: 12px;
+        letter-spacing: var(--tui-track);
+        cursor: pointer;
+      }
+
+      .toggle:hover { background: #e0e0e0; }
+      [data-theme="dark"] .toggle:hover { background: #393939; }
+
+      h1 {
+        margin: 0 0 12px;
+        font-size: 28px;
+        font-weight: 600;
+        letter-spacing: -0.36px;
+        line-height: 1.15;
+      }
+
+      .lede {
+        margin: 0;
+        max-width: 58ch;
+        font-size: 13.5px;
+        line-height: 1.7;
+        color: #525252;
+      }
+
+      [data-theme="dark"] .lede { color: #a8a8a8; }
+
+      .sec { margin-top: 36px; }
+
+      .sec__head {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+
+      .sec__title { font-size: 13px; font-weight: 600; letter-spacing: 0.16px; }
+
+      .sec__note {
+        margin-left: auto;
+        font-size: 11.5px;
+        letter-spacing: 0.32px;
+        color: #525252;
+      }
+
+      [data-theme="dark"] .sec__note { color: #a8a8a8; }
+
+      .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+      /* 静态类型一览：直接复用组件类名 */
+      .gallery {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 12px;
+      }
+
+      /* 一览是平铺展示，不该有浮层阴影 —— 阴影只属于真正浮起的 toast */
+      .gallery .Tui-message {
+        opacity: 1;
+        transform: none;
+        box-shadow: none;
+      }
+
+      /* 静态展示时把时长线定格在不同进度，说明它表示的剩余时间 */
+      .gallery .Tui-message__timer { animation: none; }
+
+      .tokens {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+        letter-spacing: var(--tui-track);
+        background: #ffffff;
+        border-radius: var(--tui-radius);
+      }
+
+      [data-theme="dark"] .tokens { background: #262626; }
+
+      .tokens th,
+      .tokens td {
+        padding: 9px 12px;
+        text-align: left;
+        border-bottom: 1px solid #e0e0e0;
+      }
+
+      [data-theme="dark"] .tokens th,
+      [data-theme="dark"] .tokens td { border-bottom-color: #393939; }
+
+      .tokens th {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.32px;
+        text-transform: uppercase;
+        color: #525252;
+      }
+
+      [data-theme="dark"] .tokens th { color: #a8a8a8; }
+
+      .tokens tr:last-child td { border-bottom: none; }
+
+      .swatch {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        margin-right: 7px;
+        border-radius: 1px;
+        vertical-align: middle;
+        box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+      }
+
+      .hint {
+        margin: 12px 0 0;
+        font-size: 12px;
+        line-height: 1.6;
+        color: #525252;
+      }
+
+      [data-theme="dark"] .hint { color: #a8a8a8; }
+
+      code {
+        padding: 1px 5px;
+        border-radius: 2px;
+        background: rgba(0, 0, 0, 0.06);
+        font-family: ui-monospace, Consolas, monospace;
+        font-size: 11.5px;
+      }
+
+      [data-theme="dark"] code { background: rgba(255, 255, 255, 0.1); }
+    </style>
   </head>
   <body>
-    <div style="display: flex; gap: 12px; padding: 24px; flex-wrap: wrap;">
-      <button id="btn-success" class="Tui-btn Tui-btn--success">成功</button>
-      <button id="btn-error" class="Tui-btn Tui-btn--error">错误</button>
-      <button id="btn-warning" class="Tui-btn Tui-btn--warning">警告</button>
-      <button id="btn-info" class="Tui-btn Tui-btn--info">信息</button>
-      <button id="btn-custom" class="Tui-btn Tui-btn--ghost">自定义</button>
-      <button id="btn-loading" class="Tui-btn">加载</button>
-      <button id="btn-dialog" class="Tui-btn Tui-btn--ghost">对话框</button>
-      <button id="btn-dialog-input" class="Tui-btn Tui-btn--ghost">输入对话框</button>
+    <div class="sheet">
+      <div class="topbar">
+        <span class="topbar__kicker">Tui / Instrument</span>
+        <button class="toggle" id="theme" type="button">Dark theme</button>
+      </div>
+
+      <h1>提示与对话框</h1>
+      <p class="lede">
+        零依赖的轻量提示组件。层次由 flat 色阶、2px 圆角与 0.16px 正字距建立，
+        不使用内层投影。每条提示底部有一条细线把显示时长真实画出来 ——
+        你能看见这条还剩多久。
+      </p>
+
+      <section class="sec">
+        <div class="sec__head">
+          <span class="sec__title">按钮</span>
+          <span class="sec__note">点击可触发真实提示</span>
+        </div>
+        <div class="row">
+          <button id="btn-success" type="button" class="Tui-btn Tui-btn--success">成功</button>
+          <button id="btn-error" type="button" class="Tui-btn Tui-btn--error">错误</button>
+          <button id="btn-warning" type="button" class="Tui-btn Tui-btn--warning">警告</button>
+          <button id="btn-info" type="button" class="Tui-btn Tui-btn--info">信息</button>
+          <button id="btn-custom" type="button" class="Tui-btn Tui-btn--ghost">自定义</button>
+          <button id="btn-loading" type="button" class="Tui-btn">加载</button>
+          <button id="btn-dialog" type="button" class="Tui-btn Tui-btn--ghost">对话框</button>
+          <button id="btn-dialog-input" type="button" class="Tui-btn Tui-btn--ghost">输入对话框</button>
+        </div>
+        <p class="hint">
+          提示为单实例语义：新提示会替换上一条。底部的时长线长度等于
+          <code>duration</code>，走完即消失。
+        </p>
+      </section>
+
+      <section class="sec">
+        <div class="sec__head">
+          <span class="sec__title">类型一览</span>
+          <span class="sec__note">时长线定格在不同进度</span>
+        </div>
+        <div class="gallery">
+          <div class="Tui-message Tui-message--success">
+            <span class="Tui-message__icon" aria-hidden="true">
+              <svg viewBox="0 0 16 16" fill="currentColor">
+                <path d="M6.53 11.6 3 8.07l1.06-1.06 2.47 2.47 5.4-5.4L13 5.14z" />
+              </svg>
+            </span>
+            <div class="Tui-message__content">保存成功，数据已更新。</div>
+            <button class="Tui-message__close" type="button" aria-label="关闭"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" /></svg></button>
+            <span class="Tui-message__timer" style="transform: scaleX(0.62)"></span>
+          </div>
+
+          <div class="Tui-message Tui-message--error">
+            <span class="Tui-message__icon" aria-hidden="true">
+              <svg viewBox="0 0 16 16" fill="currentColor">
+                <path d="M4.2 2.8 8 6.6l3.8-3.8 1.4 1.4L9.4 8l3.8 3.8-1.4 1.4L8 9.4l-3.8 3.8-1.4-1.4L6.6 8 2.8 4.2z" />
+              </svg>
+            </span>
+            <div class="Tui-message__content">提交失败，请稍后重试。</div>
+            <button class="Tui-message__close" type="button" aria-label="关闭"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" /></svg></button>
+            <span class="Tui-message__timer" style="transform: scaleX(0.34)"></span>
+          </div>
+
+          <div class="Tui-message Tui-message--warning">
+            <span class="Tui-message__icon" aria-hidden="true">
+              <svg viewBox="0 0 16 16" fill="currentColor">
+                <path d="M8 1.5 15 14H1zM7.25 6v3.5h1.5V6zm0 4.6v1.5h1.5v-1.5z" />
+              </svg>
+            </span>
+            <div class="Tui-message__content">当前网络不稳定，请注意保存。</div>
+            <button class="Tui-message__close" type="button" aria-label="关闭"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" /></svg></button>
+            <span class="Tui-message__timer" style="transform: scaleX(0.8)"></span>
+          </div>
+
+          <div class="Tui-message Tui-message--info">
+            <span class="Tui-message__icon" aria-hidden="true">
+              <svg viewBox="0 0 16 16" fill="currentColor">
+                <path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1m0 1.5A5.5 5.5 0 1 1 8 13.5 5.5 5.5 0 0 1 8 2.5M7.25 7v4.5h1.5V7zm0-2.4v1.5h1.5V4.6z" />
+              </svg>
+            </span>
+            <div class="Tui-message__content">这是信息提示，可包含 <strong>加粗</strong> 文本。</div>
+            <button class="Tui-message__close" type="button" aria-label="关闭"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" /></svg></button>
+            <span class="Tui-message__timer" style="transform: scaleX(0.15)"></span>
+          </div>
+
+          <div class="Tui-message Tui-message--loading">
+            <span class="Tui-message__spinner"></span>
+            <div class="Tui-message__content">加载中，请稍候…</div>
+            <button class="Tui-message__close" type="button" aria-label="关闭"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" /></svg></button>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec">
+        <div class="sec__head">
+          <span class="sec__title">主题变量</span>
+          <span class="sec__note">语义色按 accent / surface / ink 成对提供</span>
+        </div>
+        <table class="tokens">
+          <thead>
+            <tr><th>Token</th><th>作用</th><th>Light</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>--tui-bg</td><td>组件内中性底（输入框、对话框页脚）</td><td><span class="swatch" style="background:#f4f4f4"></span>#f4f4f4</td></tr>
+            <tr><td>--tui-card</td><td>面板底</td><td><span class="swatch" style="background:#ffffff"></span>#ffffff</td></tr>
+            <tr><td>--tui-fg</td><td>主文字 / 主按钮底</td><td><span class="swatch" style="background:#161616"></span>#161616</td></tr>
+            <tr><td>--tui-fg-dim</td><td>次要文字</td><td><span class="swatch" style="background:#525252"></span>#525252</td></tr>
+            <tr><td>--tui-line</td><td>分隔线</td><td><span class="swatch" style="background:#e0e0e0"></span>#e0e0e0</td></tr>
+            <tr><td>--tui-line-strong</td><td>描边 / 输入框下划线</td><td><span class="swatch" style="background:#8d8d8d"></span>#8d8d8d</td></tr>
+            <tr><td>--tui-success / -surface / -ink</td><td>成功消息三件套</td><td><span class="swatch" style="background:#0e6027"></span>#0e6027 / #defbe6 / #044317</td></tr>
+            <tr><td>--tui-error / -surface / -ink</td><td>错误消息三件套</td><td><span class="swatch" style="background:#a2191f"></span>#a2191f / #fff1f1 / #750e13</td></tr>
+            <tr><td>--tui-warning / -surface / -ink</td><td>警告消息三件套</td><td><span class="swatch" style="background:#8e6a00"></span>#8e6a00 / #fcf4d6 / #684e00</td></tr>
+            <tr><td>--tui-info / -surface / -ink</td><td>信息消息三件套</td><td><span class="swatch" style="background:#0043ce"></span>#0043ce / #edf5ff / #002d9c</td></tr>
+            <tr><td>--tui-radius</td><td>圆角</td><td>2px</td></tr>
+            <tr><td>--tui-track</td><td>全局字距</td><td>0.16px</td></tr>
+          </tbody>
+        </table>
+        <p class="hint">
+          深色主题：在任意祖先元素上加 <code>data-theme="dark"</code> 即可，组件不会自动跟随系统。
+          想要更强字体签名可覆盖 <code>--tui-font</code>。
+        </p>
+      </section>
     </div>
 
     <script src="./message.js"></script>
@@ -57,7 +346,7 @@
       document.getElementById("btn-dialog").addEventListener("click", () => {
         Tui.dialog({
           title: "提示",
-          content: "确定要提交当前内容吗？<br/><strong>提交后不可撤销</strong>",
+          content: "确定要提交当前内容吗？<br /><strong>提交后不可撤销</strong>",
           confirmText: "确认提交",
           cancelText: "再想想",
           closeOnMask: false,
@@ -93,6 +382,18 @@
             Tui.info("已取消");
           }
         });
+      });
+
+      // 主题切换（演示页能力，不属于组件库）
+      const themeBtn = document.getElementById("theme");
+      themeBtn.addEventListener("click", () => {
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        if (isDark) {
+          document.documentElement.removeAttribute("data-theme");
+        } else {
+          document.documentElement.setAttribute("data-theme", "dark");
+        }
+        themeBtn.textContent = isDark ? "Dark theme" : "Light theme";
       });
     </script>
   </body>
